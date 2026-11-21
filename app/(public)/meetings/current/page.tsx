@@ -1,4 +1,4 @@
-import { getMeetings } from "@/lib/meetings-db";
+import { getMeetingsByDate } from "@/lib/meetings-db";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 
@@ -20,7 +20,7 @@ export default async function CurrentMeetingPage() {
     const sundayDate = `${year}-${month}-${day}`;
 
     // Find a meeting scheduled for that Sunday.
-    const meetings = getMeetings(sundayDate);
+    const meetings = await getMeetingsByDate(sundayDate);
 
     if (meetings.length > 0) {
         redirect(`/meetings/${meetings[0].id}`);

@@ -1,156 +1,146 @@
+import { neon } from '@neondatabase/serverless';
 import type { SacramentMeeting } from './types';
 
-const meetings: SacramentMeeting[] = [
-    {
-        id: 1,
-        date: '2026-05-03',
-        meetingType: 'regular',
-        presiding: 'Bishop Smith',
-        conducting: 'Brother Jones',
-        announcements: ['Ward temple night: May 10'],
-        openingHymn: { number: 2, title: 'The Spirit of God' },
-        openingPrayer: 'Sister Williams',
-        wardBusiness: [
-            { description: 'Sustaining of new Primary president' },
-        ],
-        stakeBusiness: false,
-        sacramentHymn: {
-            number: 169,
-            title: 'In Remembrance of Thy Suffering',
-        },
-        speakers: [
-            {
-                name: 'Sister Brown',
-                topic: 'Faith in Jesus Christ',
-                type: 'speaker',
-            },
-            {
-                name: 'Youth Choir',
-                topic: '',
-                type: 'musical-number',
-            },
-        ],
-        closingHymn: {
-            number: 31,
-            title: 'O God, Our Help in Ages Past',
-        },
-        closingPrayer: 'Brother Davis',
-    },
-    {
-        id: 2,
-        date: '2026-05-10',
-        meetingType: 'testimony',
-        presiding: 'Bishop Smith',
-        conducting: 'Brother Johnson',
-        announcements: ['Mother’s Day celebration after the meeting'],
-        openingHymn: { number: 19, title: 'We Thank Thee, O God, for a Prophet' },
-        openingPrayer: 'Sister Anderson',
-        wardBusiness: [],
-        stakeBusiness: false,
-        sacramentHymn: { number: 181, title: 'Jesus of Nazareth, Savior and King' },
-        speakers: [
-            {
-                name: 'Ward Members',
-                topic: '',
-                type: 'speaker',
-            },
-        ],
-        closingHymn: { number: 30, title: 'Come, Come, Ye Saints' },
-        closingPrayer: 'Brother Thomas',
-    },
-    {
-        id: 3,
-        date: '2026-05-17',
-        meetingType: 'regular',
-        presiding: 'Bishop Smith',
-        conducting: 'Brother Jones',
-        announcements: ['Youth activity: May 22'],
-        openingHymn: { number: 3, title: 'Now Let Us Rejoice' },
-        openingPrayer: 'Brother Williams',
-        wardBusiness: [
-            { description: 'Presentation of Primary children' },
-        ],
-        stakeBusiness: true,
-        sacramentHymn: { number: 193, title: 'I Stand All Amazed' },
-        speakers: [
-            {
-                name: 'Sister Miller',
-                topic: 'The Power of Prayer',
-                type: 'speaker',
-            },
-            {
-                name: 'Brother Clark',
-                topic: 'Serving Others',
-                type: 'speaker',
-            },
-        ],
-        closingHymn: { number: 85, title: 'How Firm a Foundation' },
-        closingPrayer: 'Sister Davis',
-    },
-    {
-        id: 4,
-        date: '2026-05-24',
-        meetingType: 'stake',
-        presiding: 'Stake President Wilson',
-        conducting: 'Brother Harris',
-        announcements: ['Stake conference preparation meeting'],
-        openingHymn: { number: 27, title: 'Praise to the Man' },
-        openingPrayer: 'Brother White',
-        wardBusiness: [],
-        stakeBusiness: true,
-        sacramentHymn: { number: 185, title: 'Reverently and Meekly Now' },
-        speakers: [
-            {
-                name: 'Stake Choir',
-                topic: '',
-                type: 'musical-number',
-            },
-            {
-                name: 'President Wilson',
-                topic: 'Strengthening Our Faith',
-                type: 'speaker',
-            },
-        ],
-        closingHymn: { number: 66, title: 'Rejoice, the Lord Is King!' },
-        closingPrayer: 'Sister Harris',
-    },
-    {
-        id: 5,
-        date: '2026-05-31',
-        meetingType: 'general',
-        presiding: 'Elder Brown',
-        conducting: 'Elder Davis',
-        announcements: ['Regional leadership meeting next Sunday'],
-        openingHymn: { number: 1, title: 'The Morning Breaks' },
-        openingPrayer: 'Brother Clark',
-        wardBusiness: [],
-        stakeBusiness: false,
-        sacramentHymn: { number: 174, title: 'While of These Emblems We Partake' },
-        speakers: [
-            {
-                name: 'Elder Brown',
-                topic: 'Following the Savior',
-                type: 'speaker',
-            },
-            {
-                name: 'Sister Green',
-                topic: 'Living the Gospel Daily',
-                type: 'speaker',
-            },
-        ],
-        closingHymn: { number: 89, title: 'The Lord Is My Light' },
-        closingPrayer: 'Brother Green',
-    },
-];
+const sql = neon(process.env.DATABASE_URL!);
 
-export function getMeetings(date?: string | null): SacramentMeeting[] {
-    if (date) {
-        return meetings.filter((meeting) => meeting.date === date);
-    }
+export async function getMeetings(
+    query?: string,
+    currentPage: number = 1,
+): Promise<SacramentMeeting[]> {
+    const ITEMS_PER_PAGE = 5;
+    const offset = (currentPage - 1) * ITEMS_PER_PAGE;
+    const searchTerm = query ? `%${query}%` : '%';
 
-    return meetings;
+    const rows = await sql`
+    SELECT
+      *,
+      TO_CHAR(date, 'YYYY-MM-DD') AS meeting_date
+    FROM meetings
+    WHERE
+      presiding ILIKE ${searchTerm}
+      OR conducting ILIKE ${searchTerm}
+      OR meeting_type ILIKE ${searchTerm}
+      OR speakers::text ILIKE ${searchTerm}
+    ORDER BY date DESC
+    LIMIT ${ITEMS_PER_PAGE}
+    OFFSET ${offset}
+  `;
+
+    return rows.map((row) => ({
+        id: Number(row.id),
+        date: String(row.meeting_date),
+        meetingType: row.meeting_type,
+        presiding: row.presiding,
+        conducting: row.conducting,
+        announcements: row.announcements ?? [],
+        openingHymn: row.opening_hymn,
+        openingPrayer: row.opening_prayer,
+        wardBusiness: row.ward_business ?? [],
+        stakeBusiness: row.stake_business,
+        sacramentHymn: row.sacrament_hymn,
+        speakers: row.speakers ?? [],
+        closingHymn: row.closing_hymn,
+        closingPrayer: row.closing_prayer,
+    })) as SacramentMeeting[];
 }
 
-export function getMeetingById(id: number): SacramentMeeting | null {
-    return meetings.find((meeting) => meeting.id === id) ?? null;
+export async function getMeetingsByDate(
+    date: string,
+): Promise<SacramentMeeting[]> {
+    const rows = await sql`
+    SELECT
+      *,
+      TO_CHAR(date, 'YYYY-MM-DD') AS meeting_date
+    FROM meetings
+    WHERE date = ${date}
+    ORDER BY date DESC
+  `;
+
+    return rows.map((row) => ({
+        id: Number(row.id),
+        date: String(row.meeting_date),
+        meetingType: row.meeting_type,
+        presiding: row.presiding,
+        conducting: row.conducting,
+        announcements: row.announcements ?? [],
+        openingHymn: row.opening_hymn,
+        openingPrayer: row.opening_prayer,
+        wardBusiness: row.ward_business ?? [],
+        stakeBusiness: row.stake_business,
+        sacramentHymn: row.sacrament_hymn,
+        speakers: row.speakers ?? [],
+        closingHymn: row.closing_hymn,
+        closingPrayer: row.closing_prayer,
+    })) as SacramentMeeting[];
+}
+
+export async function getMeetingsTotalPages(
+    query?: string,
+): Promise<number> {
+    const searchTerm = query ? `%${query}%` : '%';
+
+    const rows = await sql`
+    SELECT COUNT(*) AS total
+    FROM meetings
+    WHERE
+      presiding ILIKE ${searchTerm}
+      OR conducting ILIKE ${searchTerm}
+      OR meeting_type ILIKE ${searchTerm}
+      OR speakers::text ILIKE ${searchTerm}
+  `;
+
+    const total = Number(rows[0].total);
+    return Math.ceil(total / 5);
+}
+
+export async function getMeetingById(
+    id: number,
+): Promise<SacramentMeeting | null> {
+    const rows = await sql`
+    SELECT
+      *,
+      TO_CHAR(date, 'YYYY-MM-DD') AS meeting_date
+    FROM meetings
+    WHERE id = ${id}
+  `;
+
+    if (rows.length === 0) {
+        return null;
+    }
+
+    const row = rows[0];
+
+    return {
+        id: Number(row.id),
+        date: String(row.meeting_date),
+        meetingType: row.meeting_type,
+        presiding: row.presiding,
+        conducting: row.conducting,
+        announcements: row.announcements ?? [],
+        openingHymn: row.opening_hymn,
+        openingPrayer: row.opening_prayer,
+        wardBusiness: row.ward_business ?? [],
+        stakeBusiness: row.stake_business,
+        sacramentHymn: row.sacrament_hymn,
+        speakers: row.speakers ?? [],
+        closingHymn: row.closing_hymn,
+        closingPrayer: row.closing_prayer,
+    } as SacramentMeeting;
+}
+
+export async function addMeeting(
+    _meeting: Omit<SacramentMeeting, 'id'>,
+): Promise<SacramentMeeting> {
+    throw new Error('Not implemented yet');
+}
+
+export async function updateMeeting(
+    _id: number,
+    _meeting: Partial<SacramentMeeting>,
+): Promise<SacramentMeeting | null> {
+    throw new Error('Not implemented yet');
+}
+
+export async function deleteMeeting(_id: number): Promise<boolean> {
+    throw new Error('Not implemented yet');
 }
