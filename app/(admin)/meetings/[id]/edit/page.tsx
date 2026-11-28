@@ -1,3 +1,7 @@
+import { notFound } from 'next/navigation';
+import MeetingEditForm from '@/components/MeetingEditForm';
+import { getMeetingById } from '@/lib/meetings-db';
+
 interface EditMeetingPageProps {
     params: Promise<{
         id: string;
@@ -8,17 +12,17 @@ export default async function EditMeetingPage({
     params,
 }: EditMeetingPageProps) {
     const { id } = await params;
+    const meetingId = Number(id);
 
-    return (
-        <div>
-            <h2 className="text-xl font-semibold text-slate-800">
-                Edit Meeting — Coming in Week 04
-            </h2>
+    if (!Number.isInteger(meetingId) || meetingId <= 0) {
+        notFound();
+    }
 
-            <p className="mt-2 text-slate-600">
-                Editing functionality for meeting {id} will be implemented in a
-                future update.
-            </p>
-        </div>
-    );
+    const meeting = await getMeetingById(meetingId);
+
+    if (!meeting) {
+        notFound();
+    }
+
+    return <MeetingEditForm meeting={meeting} />;
 }

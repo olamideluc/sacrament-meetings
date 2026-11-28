@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { SacramentMeeting } from '@/lib/types';
+import { deleteMeeting } from '@/lib/actions';
 
 interface MeetingCardProps {
   meeting: SacramentMeeting;
@@ -42,17 +43,32 @@ export default function MeetingCard({ meeting }: MeetingCardProps) {
         </p>
 
         <p>
-          <strong className="text-slate-800">Speakers and Musical Numbers:</strong>{' '}
+          <strong className="text-slate-800">
+            Speakers and Musical Numbers:
+          </strong>{' '}
           {meeting.speakers.length}
         </p>
       </div>
 
-      <Link
-        href={`/meetings/${meeting.id}`}
-        className="mt-5 inline-block rounded-md bg-blue-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-800"
-      >
-        View Meeting Details
-      </Link>
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        <Link
+          href={`/meetings/${meeting.id}`}
+          className="inline-block rounded-md bg-blue-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-800"
+        >
+          View Meeting Details
+        </Link>
+
+        <form action={deleteMeeting}>
+          <input type="hidden" name="id" value={meeting.id} />
+
+          <button
+            type="submit"
+            className="rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700"
+          >
+            Delete Meeting
+          </button>
+        </form>
+      </div>
     </article>
   );
 }
