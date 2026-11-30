@@ -6,6 +6,12 @@ import {
 import { MeetingSearch } from "@/components/MeetingSearch";
 import { Suspense } from "react";
 import Pagination from "@/components/Pagination";
+import type { Metadata } from "next";
+export const metadata: Metadata = {
+    title: "All Meetings",
+    description:
+        "Browse, search, and view sacrament meeting programs from past and upcoming meetings.",
+};
 
 interface MeetingsPageProps {
     searchParams: Promise<{

@@ -1,5 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { Metadata } from "next";
+export const metadata: Metadata = {
+  title: "Home",
+  description:
+    "Organize, manage, and explore sacrament meeting programs, including hymns, prayers, announcements, and speakers.",
+};
 
 export default function Home() {
   return (

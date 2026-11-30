@@ -17,8 +17,31 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Sacrament Meeting Planner",
-  description: "Plan and view sacrament meeting programs.",
+  metadataBase: new URL(
+    "https://sacrament-meetings-khaki-nine.vercel.app"
+  ),
+  title: {
+    default: "Sacrament Meeting Planner",
+    template: "%s | Sacrament Meeting Planner",
+  },
+  description:
+    "Plan, manage, and view sacrament meeting programs with the Sacrament Meeting Planner.",
+  openGraph: {
+    title: "Sacrament Meeting Planner",
+    description:
+      "Plan, manage, and view sacrament meeting programs.",
+    siteName: "Sacrament Meeting Planner",
+    type: "website",
+    locale: "en_US",
+    images: [
+      {
+        url: "/chapel-banner.png",
+        width: 1200,
+        height: 630,
+        alt: "Sacrament Meeting Planner",
+      },
+    ],
+  },
 };
 
 export default function RootLayout({

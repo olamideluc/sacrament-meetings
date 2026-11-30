@@ -8,6 +8,15 @@ import {
     updateMeeting as updateMeetingInDB,
     deleteMeeting as deleteMeetingFromDB,
 } from './meetings-db';
+import { auth } from '@/auth';
+
+async function requireAuthentication() {
+    const session = await auth();
+
+    if (!session?.user) {
+        redirect('/login');
+    }
+}
 
 const MeetingFormSchema = z.object({
     date: z.iso.date('Please enter a valid meeting date.'),
@@ -134,6 +143,7 @@ export async function createMeeting(
     _prevState: MeetingFormState,
     formData: FormData,
 ): Promise<MeetingFormState> {
+    await requireAuthentication();
     const validatedFields = getMeetingFormData(formData);
 
     if (!validatedFields.success) {
@@ -163,6 +173,7 @@ export async function updateMeeting(
     _prevState: MeetingFormState,
     formData: FormData,
 ): Promise<MeetingFormState> {
+    await requireAuthentication();
     const validatedFields = getMeetingFormData(formData);
 
     if (!validatedFields.success) {
@@ -196,6 +207,7 @@ export async function updateMeeting(
 }
 
 export async function deleteMeeting(formData: FormData) {
+    await requireAuthentication();
     const id = Number(formData.get('id'));
 
     if (!Number.isInteger(id) || id <= 0) {
